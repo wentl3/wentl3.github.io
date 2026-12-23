@@ -1,10 +1,10 @@
 // N-01 新聞頁頁頭 (`07` D-036): 頁名・資料時間・時間窗・主頁／第二頁連結・停放字樣
 import { fill, el } from "../../lib/dom.js";
-import { WINDOWS, lagDays } from "../common.js";
+import { WINDOWS, lagDays, text } from "../common.js";
 
 export function renderHeader(node, { days, meta, metaError, data, onDays }) {
-  const lag = meta && meta.last_run_at ? lagDays(meta.last_run_at) : null;
-  const when = meta && meta.last_run_at ? meta.last_run_at.slice(0, 16).replace("T", " ") + " UTC" : "—";
+  const m = meta || {}, at = m.last_run_at, lag = lagDays(at);
+  const when = at ? at.slice(0, 16).replace("T", " ") + " UTC" : "—";
   const ins = (data && data.insurance) || {};
   fill(node,
     el("div", { class: "title" },
@@ -22,5 +22,6 @@ export function renderHeader(node, { days, meta, metaError, data, onDays }) {
         el("div", { class: "seg", role: "group", "aria-label": "時間窗" },
           ...WINDOWS.map((v) => el("button", { type: "button", "aria-pressed": String(v === days), "data-value": v, onclick: () => onDays(v), text: v === 7 ? "本週（近 7 天）" : "近 30 天" })))),
       el("a", { href: "index.html", text: "主頁" }),
-      el("a", { href: "tech.html", text: "硬體與散熱動態" })));
+      el("a", { href: "tech.html", text: "硬體與散熱動態" })),
+    text(m.update_alert) ? el("div", { class: "state offline", style: "flex:1 0 100%", text: m.update_alert }) : null);
 }
