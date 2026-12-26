@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True  # 不留 __pycache__：公開站的閘門不准多出檔案
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,9 +62,21 @@ def main():
         bad.append("清單裡的日期和標題不在同一行就漏掉")
     if c.scan_text("投保\n" + "\n" * c.NEAR + "2031-05-06", KNOWN):
         bad.append("清單裡的日期離投保超過範圍還擋")
+    number = "A1234○56789".replace("○", "")
+    for name, body in {"UTF-16": number.encode("utf-16"), "開頭有 NUL": b"\0" + number.encode(), "讀不到": None}.items():
+        if not c.scan_body("a.md", body, []):
+            bad.append(f"內容沒查就放過：{name}")
+    if number in str(c.scan_names([f"docs/{number}.md"], [])):
+        bad.append("錯誤訊息印出了檔名裡的證號")
+    with tempfile.TemporaryDirectory() as folder:
+        os.environ["PII_LIST"] = os.path.join(folder, "list.txt")
+        with open(os.environ["PII_LIST"], "w", encoding="utf-8-sig") as f:
+            f.write("王小明\n大同\n甲\n")
+        if c.known_values() != ["王小明", "大同"]:
+            bad.append("清單的第一筆或兩個字的名字沒有比對")
     for b in bad:
         print("ERROR", b)
-    print("PII_TEST_FAIL" if bad else f"PII_TEST_OK 擋 {len(BLOCK) + len(PATHS_BLOCK) + 6}、放 {len(PASS) + len(PATHS_PASS) + 1}")
+    print("PII_TEST_FAIL" if bad else f"PII_TEST_OK 擋 {len(BLOCK) + len(PATHS_BLOCK) + 11}、放 {len(PASS) + len(PATHS_PASS) + 1}")
     return int(bool(bad))
 
 
