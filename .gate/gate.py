@@ -33,7 +33,7 @@ import time
 
 TEXT_EXT = {'.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.xml', '.txt', '.md', '.webmanifest'}
 SKIP_DIRS = {'.git'}                    # 不掃、不入清單
-GATE_DIRS = ('.gate/', '.github/')      # 只驗雜湊，不做內容掃描（規則字面本身會命中自己）
+GATE_DIRS = ('.gate/', '.github/', '.upload-guard/')      # 只驗雜湊，不做內容掃描（規則字面本身會命中自己）
 MANIFEST = 'export-manifest.json'
 MAX_EXTERNAL_CSS = 1                    # WO-PS47：站上現有 1 條 Google Fonts @import；只准往下調
 PRIVATE_PATH_RE = re.compile(r'docs/architecture/|catalog/sources/|/Use' + r'rs/')

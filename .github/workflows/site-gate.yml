@@ -39,6 +39,16 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 上傳檢查（個資；規則在 .upload-guard/上傳規則.md）
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          PR_TEXT: ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}
+        run: |
+          python3 -I .upload-guard/test_pii_check.py
+          printf '%s' "$PR_TEXT" | python3 -I .upload-guard/pii_check.py --patterns-only --text
+          python3 -I .upload-guard/pii_check.py --patterns-only --commits "$BASE..HEAD"
       - name: 隱私詞表（secret -> 暫存檔，不印出）
         env:
           PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
@@ -86,7 +96,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           mkdir "$RUNNER_TEMP/preview"
-          tar --exclude=.git --exclude=.gate --exclude=.github --exclude=export-manifest.json -cf - . | tar -xf - -C "$RUNNER_TEMP/preview"
+          tar --exclude=.git --exclude=.gate --exclude=.github --exclude=.upload-guard --exclude=./CLAUDE.md --exclude=./AGENTS.md --exclude=./GEMINI.md --exclude=export-manifest.json -cf - . | tar -xf - -C "$RUNNER_TEMP/preview"
           python3 .gate/preview_prep.py --dir "$RUNNER_TEMP/preview" --pr "$PR"
       - name: 發佈到 gh-pages 的 preview/PR號/
         env:
@@ -152,7 +162,7 @@ jobs:
       - name: 網站檔（排除閘門與 .git）
         run: |
           mkdir "$RUNNER_TEMP/public"
-          tar --exclude=.git --exclude=.gate --exclude=.github --exclude=export-manifest.json -cf - . | tar -xf - -C "$RUNNER_TEMP/public"
+          tar --exclude=.git --exclude=.gate --exclude=.github --exclude=.upload-guard --exclude=./CLAUDE.md --exclude=./AGENTS.md --exclude=./GEMINI.md --exclude=export-manifest.json -cf - . | tar -xf - -C "$RUNNER_TEMP/public"
       - name: 發佈到 gh-pages 根目錄（保留 preview/）
         env:
           GH_TOKEN: ${{ github.token }}
